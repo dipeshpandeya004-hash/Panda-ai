@@ -15,6 +15,12 @@ import androidx.camera.core.CameraSelector
 import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -29,6 +35,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -216,6 +223,9 @@ private fun PandaAiApp() {
                     )
                 }
                 Text(voiceStatus, color = PandaAccent, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = 4.dp))
+                AssistantCore(
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp)
+                )
                 if (cameraVisible && cameraGranted) {
                     CameraPreview(Modifier.fillMaxWidth().height(220.dp), lifecycleOwner)
                 }
@@ -246,6 +256,75 @@ private fun PandaAiApp() {
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun AssistantCore(modifier: Modifier = Modifier) {
+    val transition = rememberInfiniteTransition(label = "assistant_core")
+    val pulse by transition.animateFloat(
+        initialValue = 0.88f,
+        targetValue = 1.08f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1500),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "core_pulse"
+    )
+
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center
+    ) {
+        Canvas(modifier = Modifier.size(88.dp)) {
+            val coreRadius = size.minDimension * 0.28f * pulse
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        Color(0xFFE7DFFF),
+                        Color(0xFF9B75FF),
+                        Color(0xFF5635A8),
+                        Color.Transparent
+                    ),
+                    center = center,
+                    radius = size.minDimension * 0.48f
+                ),
+                radius = size.minDimension * 0.48f
+            )
+            drawCircle(
+                color = Color(0xFFB99CFF).copy(alpha = 0.22f),
+                radius = coreRadius * 1.55f,
+                center = center
+            )
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(Color.White, Color(0xFFC7AFFF), Color(0xFF7047D2)),
+                    center = center,
+                    radius = coreRadius
+                ),
+                radius = coreRadius,
+                center = center
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        Column {
+            Text(
+                "PANDA CORE",
+                color = Color.White,
+                style = MaterialTheme.typography.titleMedium
+            )
+            Text(
+                "VISUAL SYSTEM ONLINE",
+                color = PandaAccent,
+                style = MaterialTheme.typography.labelSmall
+            )
+            Text(
+                "AI model connection: not configured",
+                color = Color(0xFF9A9BA8),
+                style = MaterialTheme.typography.labelSmall
+            )
         }
     }
 }
