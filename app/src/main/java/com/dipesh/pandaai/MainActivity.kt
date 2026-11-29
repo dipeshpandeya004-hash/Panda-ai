@@ -137,6 +137,31 @@ private fun PandaAiApp() {
         }
     }
 
+    val exportChatLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("text/plain")
+    ) { uri ->
+        if (uri != null) {
+            try {
+                context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { writer ->
+                    writer.write("Panda AI chat export")
+                    writer.newLine()
+                    writer.newLine()
+                    messages.forEach { message ->
+                        writer.write(if (message.fromUser) "You: " else "Panda AI: ")
+                        writer.write(message.text)
+                        writer.newLine()
+                        writer.newLine()
+                    }
+                }
+                voiceStatus = "Chat export saved"
+            } catch (_: Exception) {
+                voiceStatus = "Could not save chat export"
+            }
+        } else {
+            voiceStatus = "Chat export cancelled"
+        }
+    }
+
     fun sendMessage() {
         val text = draft.trim()
         if (text.isNotEmpty()) {
@@ -200,7 +225,11 @@ private fun PandaAiApp() {
             }
         ) { padding ->
             Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     AssistChip(
                         onClick = {
                             if (cameraGranted) cameraVisible = !cameraVisible
@@ -221,6 +250,10 @@ private fun PandaAiApp() {
                             messages.add(ChatMessage("Chat cleared. What would you like to talk about?", false))
                         },
                         label = { Text("Clear chat") }
+                    )
+                    AssistChip(
+                        onClick = { exportChatLauncher.launch("panda-ai-chat.txt") },
+                        label = { Text("Export chat") }
                     )
                 }
                 Text(voiceStatus, color = PandaAccent, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = 4.dp))
