@@ -142,7 +142,9 @@ private fun PandaAiApp() {
     ) { uri ->
         if (uri != null) {
             try {
-                context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { writer ->
+                val output = context.contentResolver.openOutputStream(uri)
+                    ?: throw IllegalStateException("Unable to open selected file")
+                output.bufferedWriter().use { writer ->
                     writer.write("Panda AI chat export")
                     writer.newLine()
                     writer.newLine()
