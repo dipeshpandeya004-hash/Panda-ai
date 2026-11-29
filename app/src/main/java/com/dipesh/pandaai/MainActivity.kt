@@ -48,6 +48,7 @@ import java.util.Locale
 
 private val PandaAccent = Color(0xFF9B75FF)
 private val PandaPanel = Color(0xFF171923)
+private var engineRef: TextToSpeech? = null
 private data class ChatMessage(val text: String, val fromUser: Boolean)
 
 class MainActivity : ComponentActivity() {
@@ -71,6 +72,8 @@ private fun PandaAiApp() {
     }
     var cameraVisible by remember { mutableStateOf(false) }
     var voiceStatus by remember { mutableStateOf("Ready") }
+    var selectedVoiceLanguage by remember { mutableStateOf("en-US") }
+    var voiceMenuExpanded by remember { mutableStateOf(false) }
     var tts by remember { mutableStateOf<TextToSpeech?>(null) }
     val preferences = remember(context) {
         context.getSharedPreferences("panda_ai_chat", android.content.Context.MODE_PRIVATE)
@@ -102,12 +105,37 @@ private fun PandaAiApp() {
     }
 
     DisposableEffect(context) {
-        var engine: TextToSpeech? = null
-        engine = TextToSpeech(context) { status ->
-            if (status == TextToSpeech.SUCCESS) engine?.language = Locale.getDefault()
+        val engine = TextToSpeech(context) { status ->
+            if (status == TextToSpeech.SUCCESS) {
+                val languageResult = engineRef?.setLanguage(Locale.forLanguageTag(selectedVoiceLanguage))
+                if (languageResult == TextToSpeech.LANG_MISSING_DATA ||
+                    languageResult == TextToSpeech.LANG_NOT_SUPPORTED
+                ) {
+                    voiceStatus = "Selected voice is unavailable on this device"
+                } else {
+                    voiceStatus = "Voice ready"
+                }
+            } else {
+                voiceStatus = "Text-to-speech unavailable"
+            }
         }
+        engineRef = engine
         tts = engine
-        onDispose { engine?.shutdown(); tts = null }
+        onDispose {
+            engine.stop()
+            engine.shutdown()
+            engineRef = null
+            tts = null
+        }
+    }
+
+    LaunchedEffect(selectedVoiceLanguage, tts) {
+        val result = tts?.setLanguage(Locale.forLanguageTag(selectedVoiceLanguage))
+        if (result == TextToSpeech.LANG_MISSING_DATA ||
+            result == TextToSpeech.LANG_NOT_SUPPORTED
+        ) {
+            voiceStatus = "Selected voice is unavailable on this device"
+        }
     }
 
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -202,7 +230,7 @@ private fun PandaAiApp() {
                         } else {
                             val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                                 putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                                putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault())
+                                putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.forLanguageTag(selectedVoiceLanguage))
                             }
                             try {
                                 speechLauncher.launch(intent)
@@ -240,11 +268,55 @@ private fun PandaAiApp() {
                         label = { Text(if (cameraVisible) "Hide camera" else "Camera") },
                         leadingIcon = { Icon(Icons.Default.CameraAlt, contentDescription = null) }
                     )
+                    Box {
+                        AssistChip(
+                            onClick = { voiceMenuExpanded = true },
+                            label = {
+                                Text(
+                                    when (selectedVoiceLanguage) {
+                                        "ne-NP" -> "Voice: नेपाली"
+                                        "hi-IN" -> "Voice: हिन्दी"
+                                        else -> "Voice: English"
+                                    }
+                                )
+                            }
+                        )
+                        DropdownMenu(
+                            expanded = voiceMenuExpanded,
+                            onDismissRequest = { voiceMenuExpanded = false }
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text("English") },
+                                onClick = {
+                                    selectedVoiceLanguage = "en-US"
+                                    voiceMenuExpanded = false
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("नेपाली") },
+                                onClick = {
+                                    selectedVoiceLanguage = "ne-NP"
+                                    voiceMenuExpanded = false
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("हिन्दी") },
+                                onClick = {
+                                    selectedVoiceLanguage = "hi-IN"
+                                    voiceMenuExpanded = false
+                                }
+                            )
+                        }
+                    }
                     AssistChip(
                         onClick = {
                             tts?.speak(messages.lastOrNull()?.text ?: "Hello", TextToSpeech.QUEUE_FLUSH, null, "panda_reply")
                         },
                         label = { Text("Speak reply") }
+                    )
+                    AssistChip(
+                        onClick = { tts?.stop(); voiceStatus = "Speech stopped" },
+                        label = { Text("Stop voice") }
                     )
                     AssistChip(
                         onClick = {
