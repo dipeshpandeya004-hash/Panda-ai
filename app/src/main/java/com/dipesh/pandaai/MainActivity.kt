@@ -4,6 +4,8 @@ import android.Manifest
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
+import android.provider.Settings
 import android.os.Bundle
 import android.speech.RecognizerIntent
 import android.speech.tts.TextToSpeech
@@ -65,6 +67,9 @@ private fun PandaAiApp() {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     var draft by remember { mutableStateOf("") }
+    var callNumber by remember { mutableStateOf("") }
+    var smsNumber by remember { mutableStateOf("") }
+    var smsBody by remember { mutableStateOf("") }
     var cameraGranted by remember {
         mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED)
     }
@@ -345,6 +350,111 @@ private fun PandaAiApp() {
                     AssistChip(onClick = { draft = "What time is it?" }, label = { Text("Time") })
                     AssistChip(onClick = { draft = "What can you do?" }, label = { Text("Help") })
                     AssistChip(onClick = { draft = "How do I use the camera?" }, label = { Text("Camera help") })
+                }
+                Card(
+                    modifier = Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 6.dp),
+                    colors = CardDefaults.cardColors(containerColor = PandaPanel),
+                    shape = RoundedCornerShape(18.dp)
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text("PHONE ACTIONS", color = PandaAccent, style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            "Actions open Android's own apps and settings. Review and confirm there before calling or sending.",
+                            color = Color(0xFFB9BAC6),
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        OutlinedTextField(
+                            value = callNumber,
+                            onValueChange = { callNumber = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text("Phone number to dial") },
+                            singleLine = true
+                        )
+                        Button(
+                            onClick = {
+                                val number = callNumber.trim()
+                                if (number.isBlank()) {
+                                    voiceStatus = "Enter a phone number first"
+                                } else {
+                                    runCatching {
+                                        context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(number))))
+                                    }.onFailure { voiceStatus = "Could not open the phone dialer" }
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("Open dialer") }
+                        Divider(color = Color(0xFF343544))
+                        OutlinedTextField(
+                            value = smsNumber,
+                            onValueChange = { smsNumber = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text("Text message recipient") },
+                            singleLine = true
+                        )
+                        OutlinedTextField(
+                            value = smsBody,
+                            onValueChange = { smsBody = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text("Message draft") },
+                            minLines = 2,
+                            maxLines = 4
+                        )
+                        Button(
+                            onClick = {
+                                val number = smsNumber.trim()
+                                if (number.isBlank() || smsBody.isBlank()) {
+                                    voiceStatus = "Enter a recipient and message"
+                                } else {
+                                    runCatching {
+                                        val intent = Intent(Intent.ACTION_SENDTO).apply {
+                                            data = Uri.parse("smsto:" + Uri.encode(number))
+                                            putExtra("sms_body", smsBody)
+                                        }
+                                        context.startActivity(intent)
+                                    }.onFailure { voiceStatus = "Could not open a messaging app" }
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("Review message in SMS app") }
+                        Divider(color = Color(0xFF343544))
+                        Text("SYSTEM SETTINGS", color = PandaAccent, style = MaterialTheme.typography.labelMedium)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            OutlinedButton(
+                                onClick = {
+                                    runCatching {
+                                        context.startActivity(Intent(Settings.ACTION_WIFI_SETTINGS))
+                                    }.onFailure { voiceStatus = "Wi-Fi settings unavailable" }
+                                },
+                                modifier = Modifier.weight(1f)
+                            ) { Text("Wi-Fi") }
+                            OutlinedButton(
+                                onClick = {
+                                    runCatching {
+                                        context.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
+                                    }.onFailure { voiceStatus = "Bluetooth settings unavailable" }
+                                },
+                                modifier = Modifier.weight(1f)
+                            ) { Text("Bluetooth") }
+                            OutlinedButton(
+                                onClick = {
+                                    runCatching {
+                                        context.startActivity(
+                                            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                                                data = Uri.parse("package:" + context.packageName)
+                                            }
+                                        )
+                                    }.onFailure { voiceStatus = "App settings unavailable" }
+                                },
+                                modifier = Modifier.weight(1f)
+                            ) { Text("App info") }
+                        }
+                    }
                 }
                 AssistantCore(
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp)
