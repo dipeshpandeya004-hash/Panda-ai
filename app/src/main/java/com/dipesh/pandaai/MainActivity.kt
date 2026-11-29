@@ -48,7 +48,6 @@ import java.util.Locale
 
 private val PandaAccent = Color(0xFF9B75FF)
 private val PandaPanel = Color(0xFF171923)
-private var engineRef: TextToSpeech? = null
 private data class ChatMessage(val text: String, val fromUser: Boolean)
 
 class MainActivity : ComponentActivity() {
@@ -105,9 +104,10 @@ private fun PandaAiApp() {
     }
 
     DisposableEffect(context) {
-        val engine = TextToSpeech(context) { status ->
+        var engine: TextToSpeech? = null
+        engine = TextToSpeech(context) { status ->
             if (status == TextToSpeech.SUCCESS) {
-                val languageResult = engineRef?.setLanguage(Locale.forLanguageTag(selectedVoiceLanguage))
+                val languageResult = engine?.setLanguage(Locale.forLanguageTag(selectedVoiceLanguage))
                 if (languageResult == TextToSpeech.LANG_MISSING_DATA ||
                     languageResult == TextToSpeech.LANG_NOT_SUPPORTED
                 ) {
@@ -119,12 +119,10 @@ private fun PandaAiApp() {
                 voiceStatus = "Text-to-speech unavailable"
             }
         }
-        engineRef = engine
         tts = engine
         onDispose {
-            engine.stop()
-            engine.shutdown()
-            engineRef = null
+            engine?.stop()
+            engine?.shutdown()
             tts = null
         }
     }
