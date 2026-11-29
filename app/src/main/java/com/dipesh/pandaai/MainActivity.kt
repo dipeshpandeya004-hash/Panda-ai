@@ -42,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -50,8 +51,10 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import java.util.Locale
 
-private val PandaAccent = Color(0xFF9B75FF)
-private val PandaPanel = Color(0xFF171923)
+private val PandaAccent = Color(0xFF65D9FF)
+private val PandaPurple = Color(0xFF9B78FF)
+private val PandaPanel = Color(0xFF11172A)
+private val PandaBackground = Color(0xFF050816)
 private data class ChatMessage(val text: String, val fromUser: Boolean)
 private data class LaunchableApp(val label: String, val packageName: String)
 
@@ -83,6 +86,7 @@ private fun PandaAiApp() {
     var voiceStatus by remember { mutableStateOf("Ready") }
     var selectedVoiceLanguage by remember { mutableStateOf("en-US") }
     var voiceMenuExpanded by remember { mutableStateOf(false) }
+    var toolsExpanded by remember { mutableStateOf(false) }
     var tts by remember { mutableStateOf<TextToSpeech?>(null) }
     val preferences = remember(context) {
         context.getSharedPreferences("panda_ai_chat", android.content.Context.MODE_PRIVATE)
@@ -211,20 +215,20 @@ private fun PandaAiApp() {
 
     MaterialTheme(colorScheme = darkColorScheme(
         primary = PandaAccent,
-        background = Color(0xFF090A10),
+        background = PandaBackground,
         surface = PandaPanel
     )) {
         Scaffold(
-            containerColor = Color(0xFF090A10),
+            containerColor = PandaBackground,
             topBar = {
                 TopAppBar(
                     title = {
                         Column {
-                            Text("PANDA AI", style = MaterialTheme.typography.titleLarge)
-                            Text("PERSONAL AI ASSISTANT", color = PandaAccent, style = MaterialTheme.typography.labelSmall)
+                            Text("PANDA AI", style = MaterialTheme.typography.titleLarge, color = Color.White)
+                            Text("HOLOGRAPHIC INTELLIGENCE", color = PandaAccent, style = MaterialTheme.typography.labelSmall)
                         }
                     },
-                    colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFF090A10))
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = PandaBackground)
                 )
             },
             bottomBar = {
@@ -275,6 +279,10 @@ private fun PandaAiApp() {
                         },
                         label = { Text(if (cameraVisible) "Hide camera" else "Camera") },
                         leadingIcon = { Icon(Icons.Default.CameraAlt, contentDescription = null) }
+                    )
+                    AssistChip(
+                        onClick = { toolsExpanded = !toolsExpanded },
+                        label = { Text(if (toolsExpanded) "Hide tools" else "Tools") }
                     )
                     Box {
                         AssistChip(
@@ -340,8 +348,8 @@ private fun PandaAiApp() {
                 }
                 Text(voiceStatus, color = PandaAccent, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = 4.dp))
                 Text(
-                    "OFFLINE MODE • CHAT STAYS ON THIS DEVICE",
-                    color = Color(0xFF8BD5A8),
+                    "● LOCAL MODE • YOUR CHAT STAYS ON THIS DEVICE",
+                    color = Color(0xFF7DE7C0),
                     style = MaterialTheme.typography.labelSmall,
                     modifier = Modifier.padding(top = 6.dp, bottom = 2.dp)
                 )
@@ -354,6 +362,7 @@ private fun PandaAiApp() {
                     AssistChip(onClick = { draft = "What can you do?" }, label = { Text("Help") })
                     AssistChip(onClick = { draft = "How do I use the camera?" }, label = { Text("Camera help") })
                 }
+                if (toolsExpanded) {
                 Card(
                     modifier = Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 6.dp),
                     colors = CardDefaults.cardColors(containerColor = PandaPanel),
@@ -534,6 +543,7 @@ private fun PandaAiApp() {
                         }
                     }
                 }
+                }
                 AssistantCore(
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp)
                 )
@@ -595,70 +605,83 @@ private fun PandaAiApp() {
 
 @Composable
 private fun AssistantCore(modifier: Modifier = Modifier) {
-    val transition = rememberInfiniteTransition(label = "assistant_core")
+    val transition = rememberInfiniteTransition(label = "hologram_core")
     val pulse by transition.animateFloat(
-        initialValue = 0.88f,
-        targetValue = 1.08f,
+        initialValue = 0.94f,
+        targetValue = 1.06f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1500),
+            animation = tween(durationMillis = 1900),
             repeatMode = RepeatMode.Reverse
         ),
         label = "core_pulse"
     )
-
-    Row(
-        modifier = modifier,
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center
+    val orbit by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(animation = tween(durationMillis = 12000)),
+        label = "core_orbit"
+    )
+    Column(
+        modifier = modifier.padding(top = 12.dp, bottom = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(5.dp)
     ) {
-        Canvas(modifier = Modifier.size(88.dp)) {
-            val coreRadius = size.minDimension * 0.28f * pulse
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        Color(0xFFE7DFFF),
-                        Color(0xFF9B75FF),
-                        Color(0xFF5635A8),
-                        Color.Transparent
+        Box(
+            modifier = Modifier.fillMaxWidth().height(218.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Canvas(modifier = Modifier.size(210.dp)) {
+                val c = center
+                val radius = size.minDimension * 0.31f * pulse
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(Color(0xFF66E7FF).copy(alpha = 0.24f), Color(0xFF8260FF).copy(alpha = 0.13f), Color.Transparent),
+                        center = c,
+                        radius = size.minDimension * 0.49f
                     ),
-                    center = center,
-                    radius = size.minDimension * 0.48f
-                ),
-                radius = size.minDimension * 0.48f
-            )
-            drawCircle(
-                color = Color(0xFFB99CFF).copy(alpha = 0.22f),
-                radius = coreRadius * 1.55f,
-                center = center
-            )
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(Color.White, Color(0xFFC7AFFF), Color(0xFF7047D2)),
-                    center = center,
-                    radius = coreRadius
-                ),
-                radius = coreRadius,
-                center = center
-            )
+                    radius = size.minDimension * 0.49f,
+                    center = c
+                )
+                drawCircle(color = PandaAccent.copy(alpha = 0.44f), radius = size.minDimension * 0.43f, center = c, style = Stroke(width = 1.4.dp.toPx()))
+                drawCircle(color = PandaPurple.copy(alpha = 0.72f), radius = size.minDimension * 0.36f, center = c, style = Stroke(width = 2.dp.toPx()))
+                drawArc(
+                    color = PandaAccent.copy(alpha = 0.95f),
+                    startAngle = orbit,
+                    sweepAngle = 112f,
+                    useCenter = false,
+                    topLeft = androidx.compose.ui.geometry.Offset(c.x - size.minDimension * 0.43f, c.y - size.minDimension * 0.43f),
+                    size = androidx.compose.ui.geometry.Size(size.minDimension * 0.86f, size.minDimension * 0.86f),
+                    style = Stroke(width = 3.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                )
+                drawArc(
+                    color = PandaPurple.copy(alpha = 0.9f),
+                    startAngle = 180f - orbit * 0.65f,
+                    sweepAngle = 88f,
+                    useCenter = false,
+                    topLeft = androidx.compose.ui.geometry.Offset(c.x - size.minDimension * 0.36f, c.y - size.minDimension * 0.36f),
+                    size = androidx.compose.ui.geometry.Size(size.minDimension * 0.72f, size.minDimension * 0.72f),
+                    style = Stroke(width = 2.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                )
+                drawCircle(color = PandaAccent.copy(alpha = 0.18f), radius = radius * 1.45f, center = c)
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(Color(0xFFE9FCFF), Color(0xFF70DEFF), Color(0xFF5578FF), Color(0xFF6739C7)),
+                        center = androidx.compose.ui.geometry.Offset(c.x - radius * 0.28f, c.y - radius * 0.34f),
+                        radius = radius * 1.75f
+                    ),
+                    radius = radius,
+                    center = c
+                )
+                drawCircle(
+                    color = Color.White.copy(alpha = 0.48f),
+                    radius = radius * 0.13f,
+                    center = androidx.compose.ui.geometry.Offset(c.x - radius * 0.34f, c.y - radius * 0.42f)
+                )
+            }
         }
-        Spacer(Modifier.width(12.dp))
-        Column {
-            Text(
-                "PANDA CORE",
-                color = Color.White,
-                style = MaterialTheme.typography.titleMedium
-            )
-            Text(
-                "VISUAL SYSTEM ONLINE",
-                color = PandaAccent,
-                style = MaterialTheme.typography.labelSmall
-            )
-            Text(
-                "AI model connection: not configured",
-                color = Color(0xFF9A9BA8),
-                style = MaterialTheme.typography.labelSmall
-            )
-        }
+        Text("PANDA CORE", color = Color.White, style = MaterialTheme.typography.titleLarge)
+        Text("HOLOGRAPHIC SYSTEM ONLINE", color = PandaAccent, style = MaterialTheme.typography.labelSmall)
+        Text("Offline assistant • AI model not connected", color = Color(0xFF929DB8), style = MaterialTheme.typography.labelSmall)
     }
 }
 
