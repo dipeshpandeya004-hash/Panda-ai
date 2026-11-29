@@ -7,8 +7,9 @@ Panda AI is designed to have no required paid subscription or paid API key. Upda
 
 ## First milestone
 - Dark chat interface
-- Text-to-speech playback
-- Android speech recognition with captured text inserted into the message composer
+- Text-to-speech playback with selectable English, Nepali, and Hindi voice languages (device voice data support varies)
+- Stop-voice control for speech playback
+- Android speech recognition with captured text inserted into the message composer, using the selected voice language
 - Runtime camera and microphone permission requests
 - CameraX preview shown only after camera permission is granted
 - Chat history saved locally on the device, with a clear-chat action
@@ -21,7 +22,7 @@ Panda AI is designed to have no required paid subscription or paid API key. Upda
 Open this repository in Android Studio with JDK 17 and Android SDK 35. Allow Gradle sync, then run the app on an Android 7.0+ device or emulator.
 
 ## Current limitations
-Chat uses a small offline command engine for common greetings, date/time, and app-help requests. It is not a generative AI model; no AI model or backend is connected yet. Voice input uses Android's speech-recognition activity and inserts the recognized text into the message composer. Chat history is stored locally on-device and can be exported by the user to a plain-text file using Android's document picker. Camera preview stays on-device and is not uploaded.
+Chat uses a small offline command engine for common greetings, date/time, and app-help requests. It is not a generative AI model; no AI model or backend is connected yet. Voice input uses Android's speech-recognition activity and inserts the recognized text into the message composer, using the selected language where supported. Text-to-speech offers English, Nepali, and Hindi selections; actual voice availability depends on installed Android language data. Chat history is stored locally on-device and can be exported by the user to a plain-text file using Android's document picker. Camera preview stays on-device and is not uploaded.
 
 ## Current AI status
 The animated assistant core is a visual interface only. The chat uses a small rule-based offline command engine for common requests; it is not a generative language model. The app does not send chat or camera data to an AI server.
