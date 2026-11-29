@@ -2,6 +2,9 @@
 
 Panda AI is an Android personal-assistant starter built with Kotlin and Jetpack Compose.
 
+## Free-first promise
+Panda AI is designed to have no required paid subscription or paid API key. Updates will be published free through GitHub Releases. Third-party free AI services can have usage limits and are not guaranteed to remain free; see [FREE_POLICY.md](FREE_POLICY.md).
+
 ## First milestone
 - Dark chat interface
 - Text-to-speech playback
