@@ -1,6 +1,7 @@
 package com.dipesh.pandaai
 
 import android.Manifest
+import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
@@ -59,6 +60,7 @@ private fun PandaAiApp() {
         mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED)
     }
     var cameraVisible by remember { mutableStateOf(false) }
+    var voiceStatus by remember { mutableStateOf("Ready") }
     var tts by remember { mutableStateOf<TextToSpeech?>(null) }
     val messages = remember {
         mutableStateListOf(ChatMessage("Hello! I'm Panda AI. Your assistant interface is ready. Connect an AI service to enable intelligent replies.", false))
@@ -79,6 +81,25 @@ private fun PandaAiApp() {
         cameraGranted = result[Manifest.permission.CAMERA] == true || cameraGranted
         audioGranted = result[Manifest.permission.RECORD_AUDIO] == true || audioGranted
         if (cameraGranted) cameraVisible = true
+    }
+
+    val speechLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            val spokenText = result.data
+                ?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+                ?.firstOrNull()
+                ?.trim()
+            if (!spokenText.isNullOrEmpty()) {
+                draft = listOf(draft.trim(), spokenText).filter { it.isNotEmpty() }.joinToString(" ")
+                voiceStatus = "Voice captured"
+            } else {
+                voiceStatus = "No speech detected"
+            }
+        } else {
+            voiceStatus = "Voice input cancelled"
+        }
     }
 
     fun sendMessage() {
@@ -121,7 +142,12 @@ private fun PandaAiApp() {
                                 putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                                 putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault())
                             }
-                            try { context.startActivity(intent) } catch (_: Exception) { }
+                            try {
+                                speechLauncher.launch(intent)
+                                voiceStatus = "Listening…"
+                            } catch (_: Exception) {
+                                voiceStatus = "Speech recognition unavailable"
+                            }
                         }
                     }) { Icon(Icons.Default.Mic, contentDescription = "Voice input", tint = PandaAccent) }
                     OutlinedTextField(
@@ -139,7 +165,7 @@ private fun PandaAiApp() {
             }
         ) { padding ->
             Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     AssistChip(
                         onClick = {
                             if (cameraGranted) cameraVisible = !cameraVisible
@@ -155,6 +181,7 @@ private fun PandaAiApp() {
                         label = { Text("Speak reply") }
                     )
                 }
+                Text(voiceStatus, color = PandaAccent, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = 4.dp))
                 if (cameraVisible && cameraGranted) {
                     CameraPreview(Modifier.fillMaxWidth().height(220.dp), lifecycleOwner)
                 }
