@@ -15,12 +15,13 @@ Panda AI is designed to have no required paid subscription or paid API key. Upda
 - Animated assistant-core visual with an explicit AI-connection status
 - Basic offline assistant replies for greetings, date/time, and app help (no API key or network required)
 - Quick chat prompts and a visible offline/privacy status label
+- User-controlled chat export to a plain-text file using Android's document picker
 
 ## Build
 Open this repository in Android Studio with JDK 17 and Android SDK 35. Allow Gradle sync, then run the app on an Android 7.0+ device or emulator.
 
 ## Current limitations
-Chat uses a small offline command engine for common greetings, date/time, and app-help requests. It is not a generative AI model; no AI model or backend is connected yet. Voice input uses Android's speech-recognition activity and inserts the recognized text into the message composer. Chat history is stored locally on-device. Camera preview stays on-device and is not uploaded.
+Chat uses a small offline command engine for common greetings, date/time, and app-help requests. It is not a generative AI model; no AI model or backend is connected yet. Voice input uses Android's speech-recognition activity and inserts the recognized text into the message composer. Chat history is stored locally on-device and can be exported by the user to a plain-text file using Android's document picker. Camera preview stays on-device and is not uploaded.
 
 ## Current AI status
 The animated assistant core is a visual interface only. The chat uses a small rule-based offline command engine for common requests; it is not a generative language model. The app does not send chat or camera data to an AI server.
