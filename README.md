@@ -18,6 +18,8 @@ Panda AI is designed to have no required paid subscription or paid API key. Upda
 - Basic offline assistant replies for greetings, date/time, and app help (no API key or network required)
 - Quick chat prompts and a visible offline/privacy status label
 - User-controlled chat export to a plain-text file using Android's document picker
+- Phone actions: open the dialer with a number, prepare an SMS draft in the user's messaging app, and open Wi-Fi, Bluetooth, or Panda AI app settings
+- Calls and messages stay user-confirmed in Android's dialer or messaging app; Panda AI does not silently place calls or send texts
 
 ## Build
 Open this repository in Android Studio with JDK 17 and Android SDK 35. Allow Gradle sync, then run the app on an Android 7.0+ device or emulator.
@@ -27,6 +29,9 @@ Chat uses a small offline command engine for common greetings, date/time, and ap
 
 ## Current AI status
 The animated assistant core is a visual interface only. The chat uses a small rule-based offline command engine for common requests; it is not a generative language model. The app does not send chat or camera data to an AI server.
+
+## Phone automation boundaries
+Android does not allow ordinary apps to silently control every other app or bypass user consent. Phone Actions uses standard Android intents: calls open the system dialer, SMS opens the user's messaging app with a draft for review, and settings shortcuts open Android settings screens. No call-log, contacts, SMS-reading, accessibility, or background-monitoring permissions are requested. This is not unrestricted remote control of the phone.
 
 ## Next milestone
 Connect an AI model through a secure backend. Never embed private API keys in the Android app. Next, add a real generative AI response engine with a privacy-safe free/on-device path, camera-based visual Q&A, tests, and polished permission rationale screens.
