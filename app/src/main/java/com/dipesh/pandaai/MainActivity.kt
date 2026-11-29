@@ -28,6 +28,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CameraAlt
@@ -109,12 +110,18 @@ private fun PandaAiApp() {
         }
     }
 
+    val chatListState = rememberLazyListState()
+
     LaunchedEffect(messages.size) {
         val array = JSONArray()
         messages.forEach { message ->
             array.put(JSONObject().put("text", message.text).put("fromUser", message.fromUser))
         }
         preferences.edit().putString("messages", array.toString()).apply()
+    }
+
+    LaunchedEffect(messages.size) {
+        if (messages.isNotEmpty()) chatListState.animateScrollToItem(messages.lastIndex)
     }
 
     DisposableEffect(context) {
@@ -557,6 +564,7 @@ private fun PandaAiApp() {
                     modifier = Modifier.padding(vertical = 12.dp)
                 )
                 LazyColumn(
+                    state = chatListState,
                     modifier = Modifier.weight(1f).fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                     contentPadding = PaddingValues(bottom = 16.dp)
