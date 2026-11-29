@@ -22,6 +22,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -30,6 +31,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Send
+import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import org.json.JSONArray
@@ -308,7 +310,7 @@ private fun PandaAiApp() {
                     }
                     AssistChip(
                         onClick = {
-                            tts?.speak(messages.lastOrNull()?.text ?: "Hello", TextToSpeech.QUEUE_FLUSH, null, "panda_reply")
+                            tts?.speak(messages.lastOrNull { !it.fromUser }?.text ?: "Hello", TextToSpeech.QUEUE_FLUSH, null, "panda_reply")
                         },
                         label = { Text("Speak reply") }
                     )
@@ -371,7 +373,29 @@ private fun PandaAiApp() {
                                 shape = RoundedCornerShape(18.dp),
                                 modifier = Modifier.widthIn(max = 300.dp)
                             ) {
-                                Text(message.text, Modifier.padding(14.dp), color = Color.White)
+                                Row(
+                                    modifier = Modifier.padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        message.text,
+                                        modifier = Modifier.weight(1f, fill = false).padding(vertical = 8.dp),
+                                        color = Color.White
+                                    )
+                                    if (!message.fromUser) {
+                                        IconButton(
+                                            onClick = {
+                                                tts?.speak(message.text, TextToSpeech.QUEUE_FLUSH, null, "panda_message")
+                                            }
+                                        ) {
+                                            Icon(
+                                                Icons.Default.VolumeUp,
+                                                contentDescription = "Read this reply aloud",
+                                                tint = PandaAccent
+                                            )
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
