@@ -25,6 +25,8 @@ import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import org.json.JSONArray
+import org.json.JSONObject
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -62,8 +64,33 @@ private fun PandaAiApp() {
     var cameraVisible by remember { mutableStateOf(false) }
     var voiceStatus by remember { mutableStateOf("Ready") }
     var tts by remember { mutableStateOf<TextToSpeech?>(null) }
+    val preferences = remember(context) {
+        context.getSharedPreferences("panda_ai_chat", android.content.Context.MODE_PRIVATE)
+    }
     val messages = remember {
-        mutableStateListOf(ChatMessage("Hello! I'm Panda AI. Your assistant interface is ready. Connect an AI service to enable intelligent replies.", false))
+        mutableStateListOf<ChatMessage>().apply {
+            val saved = preferences.getString("messages", null)
+            if (!saved.isNullOrBlank()) {
+                try {
+                    val array = JSONArray(saved)
+                    for (index in 0 until array.length()) {
+                        val item = array.getJSONObject(index)
+                        add(ChatMessage(item.optString("text"), item.optBoolean("fromUser")))
+                    }
+                } catch (_: Exception) {
+                    clear()
+                }
+            }
+            if (isEmpty()) add(ChatMessage("Hello! I'm Panda AI. Your assistant interface is ready. Connect an AI service to enable intelligent replies.", false))
+        }
+    }
+
+    LaunchedEffect(messages.size) {
+        val array = JSONArray()
+        messages.forEach { message ->
+            array.put(JSONObject().put("text", message.text).put("fromUser", message.fromUser))
+        }
+        preferences.edit().putString("messages", array.toString()).apply()
     }
 
     DisposableEffect(context) {
@@ -179,6 +206,13 @@ private fun PandaAiApp() {
                             tts?.speak(messages.lastOrNull()?.text ?: "Hello", TextToSpeech.QUEUE_FLUSH, null, "panda_reply")
                         },
                         label = { Text("Speak reply") }
+                    )
+                    AssistChip(
+                        onClick = {
+                            messages.clear()
+                            messages.add(ChatMessage("Chat cleared. What would you like to talk about?", false))
+                        },
+                        label = { Text("Clear chat") }
                     )
                 }
                 Text(voiceStatus, color = PandaAccent, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = 4.dp))
