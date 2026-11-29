@@ -12,12 +12,16 @@ Panda AI is designed to have no required paid subscription or paid API key. Upda
 - Runtime camera and microphone permission requests
 - CameraX preview shown only after camera permission is granted
 - Chat history saved locally on the device, with a clear-chat action
+- Animated assistant-core visual with an explicit AI-connection status
 
 ## Build
 Open this repository in Android Studio with JDK 17 and Android SDK 35. Allow Gradle sync, then run the app on an Android 7.0+ device or emulator.
 
 ## Current limitations
 Chat responses are local placeholders; no AI model or backend is connected yet. Voice input uses Android's speech-recognition activity and inserts the recognized text into the message composer. Chat history is stored locally on-device. Camera preview stays on-device and is not uploaded.
+
+## Current AI status
+The animated assistant core is a visual interface only. No language model is connected yet, so chat replies remain local placeholders. The app does not send chat or camera data to an AI server.
 
 ## Next milestone
 Connect an AI model through a secure backend. Never embed private API keys in the Android app. Next, add a real AI response engine with a privacy-safe free/on-device path, camera-based visual Q&A, tests, and polished permission rationale screens.
