@@ -140,7 +140,7 @@ private fun PandaAiApp() {
         val text = draft.trim()
         if (text.isNotEmpty()) {
             messages.add(ChatMessage(text, true))
-            messages.add(ChatMessage("I received your message. Real AI model integration is the next milestone.", false))
+            messages.add(ChatMessage(AssistantEngine.reply(text), false))
             draft = ""
         }
     }
