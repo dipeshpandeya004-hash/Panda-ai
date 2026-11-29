@@ -53,6 +53,7 @@ import java.util.Locale
 private val PandaAccent = Color(0xFF9B75FF)
 private val PandaPanel = Color(0xFF171923)
 private data class ChatMessage(val text: String, val fromUser: Boolean)
+private data class LaunchableApp(val label: String, val packageName: String)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -70,6 +71,8 @@ private fun PandaAiApp() {
     var callNumber by remember { mutableStateOf("") }
     var smsNumber by remember { mutableStateOf("") }
     var smsBody by remember { mutableStateOf("") }
+    var appSearch by remember { mutableStateOf("") }
+    val launchableApps = remember { mutableStateListOf<LaunchableApp>() }
     var cameraGranted by remember {
         mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED)
     }
@@ -350,6 +353,81 @@ private fun PandaAiApp() {
                     AssistChip(onClick = { draft = "What time is it?" }, label = { Text("Time") })
                     AssistChip(onClick = { draft = "What can you do?" }, label = { Text("Help") })
                     AssistChip(onClick = { draft = "How do I use the camera?" }, label = { Text("Camera help") })
+                }
+                Card(
+                    modifier = Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 6.dp),
+                    colors = CardDefaults.cardColors(containerColor = PandaPanel),
+                    shape = RoundedCornerShape(18.dp)
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text("APP LAUNCHER", color = PandaAccent, style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            "Find and open apps installed on this phone. Panda AI only launches an app after you tap it.",
+                            color = Color(0xFFB9BAC6),
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        OutlinedTextField(
+                            value = appSearch,
+                            onValueChange = { appSearch = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text("Search installed apps") },
+                            singleLine = true
+                        )
+                        OutlinedButton(
+                            onClick = {
+                                runCatching {
+                                    val launcherIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+                                    val apps = context.packageManager.queryIntentActivities(launcherIntent, 0)
+                                        .map { info ->
+                                            LaunchableApp(
+                                                label = info.loadLabel(context.packageManager).toString(),
+                                                packageName = info.activityInfo.packageName
+                                            )
+                                        }
+                                        .distinctBy { it.packageName }
+                                        .sortedBy { it.label.lowercase(Locale.ROOT) }
+                                    launchableApps.clear()
+                                    launchableApps.addAll(apps)
+                                    voiceStatus = "Found ${apps.size} launchable apps"
+                                }.onFailure {
+                                    voiceStatus = "Could not load installed apps"
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("Load installed apps") }
+                        val filteredApps = launchableApps.filter {
+                            it.label.contains(appSearch, ignoreCase = true)
+                        }.take(30)
+                        if (launchableApps.isNotEmpty() && filteredApps.isEmpty()) {
+                            Text("No matching apps", color = Color(0xFFB9BAC6))
+                        }
+                        filteredApps.forEach { app ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(app.label, color = Color.White, modifier = Modifier.weight(1f))
+                                TextButton(
+                                    onClick = {
+                                        runCatching {
+                                            val launchIntent = context.packageManager.getLaunchIntentForPackage(app.packageName)
+                                                ?: throw IllegalStateException("App has no launch screen")
+                                            context.startActivity(launchIntent)
+                                        }.onFailure {
+                                            voiceStatus = "Could not open ${app.label}"
+                                        }
+                                    }
+                                ) { Text("Open") }
+                            }
+                        }
+                        if (launchableApps.size > 30) {
+                            Text("Showing up to 30 matching apps.", color = Color(0xFF9A9BA8), style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
                 }
                 Card(
                     modifier = Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 6.dp),
