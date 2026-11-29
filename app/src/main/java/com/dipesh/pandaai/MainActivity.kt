@@ -1,0 +1,219 @@
+package com.dipesh.pandaai
+
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Bundle
+import android.speech.RecognizerIntent
+import android.speech.tts.TextToSpeech
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.camera.core.CameraSelector
+import androidx.camera.core.Preview
+import androidx.camera.lifecycle.ProcessCameraProvider
+import androidx.camera.view.PreviewView
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.Send
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import java.util.Locale
+
+private val PandaAccent = Color(0xFF9B75FF)
+private val PandaPanel = Color(0xFF171923)
+private data class ChatMessage(val text: String, val fromUser: Boolean)
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContent { PandaAiApp() }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PandaAiApp() {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var draft by remember { mutableStateOf("") }
+    var cameraGranted by remember {
+        mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED)
+    }
+    var audioGranted by remember {
+        mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED)
+    }
+    var cameraVisible by remember { mutableStateOf(false) }
+    var tts by remember { mutableStateOf<TextToSpeech?>(null) }
+    val messages = remember {
+        mutableStateListOf(ChatMessage("Hello! I'm Panda AI. Your assistant interface is ready. Connect an AI service to enable intelligent replies.", false))
+    }
+
+    DisposableEffect(context) {
+        var engine: TextToSpeech? = null
+        engine = TextToSpeech(context) { status ->
+            if (status == TextToSpeech.SUCCESS) engine?.language = Locale.getDefault()
+        }
+        tts = engine
+        onDispose { engine?.shutdown(); tts = null }
+    }
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { result ->
+        cameraGranted = result[Manifest.permission.CAMERA] == true || cameraGranted
+        audioGranted = result[Manifest.permission.RECORD_AUDIO] == true || audioGranted
+        if (cameraGranted) cameraVisible = true
+    }
+
+    fun sendMessage() {
+        val text = draft.trim()
+        if (text.isNotEmpty()) {
+            messages.add(ChatMessage(text, true))
+            messages.add(ChatMessage("I received your message. Real AI model integration is the next milestone.", false))
+            draft = ""
+        }
+    }
+
+    MaterialTheme(colorScheme = darkColorScheme(
+        primary = PandaAccent,
+        background = Color(0xFF090A10),
+        surface = PandaPanel
+    )) {
+        Scaffold(
+            containerColor = Color(0xFF090A10),
+            topBar = {
+                TopAppBar(
+                    title = {
+                        Column {
+                            Text("PANDA AI", style = MaterialTheme.typography.titleLarge)
+                            Text("PERSONAL AI ASSISTANT", color = PandaAccent, style = MaterialTheme.typography.labelSmall)
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFF090A10))
+                )
+            },
+            bottomBar = {
+                Row(
+                    Modifier.fillMaxWidth().padding(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(onClick = {
+                        if (!audioGranted) {
+                            permissionLauncher.launch(arrayOf(Manifest.permission.RECORD_AUDIO))
+                        } else {
+                            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                                putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault())
+                            }
+                            try { context.startActivity(intent) } catch (_: Exception) { }
+                        }
+                    }) { Icon(Icons.Default.Mic, contentDescription = "Voice input", tint = PandaAccent) }
+                    OutlinedTextField(
+                        value = draft,
+                        onValueChange = { draft = it },
+                        modifier = Modifier.weight(1f),
+                        placeholder = { Text("Message Panda AI...") },
+                        shape = RoundedCornerShape(24.dp),
+                        maxLines = 3
+                    )
+                    IconButton(onClick = { sendMessage() }) {
+                        Icon(Icons.Default.Send, contentDescription = "Send", tint = PandaAccent)
+                    }
+                }
+            }
+        ) { padding ->
+            Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AssistChip(
+                        onClick = {
+                            if (cameraGranted) cameraVisible = !cameraVisible
+                            else permissionLauncher.launch(arrayOf(Manifest.permission.CAMERA))
+                        },
+                        label = { Text(if (cameraVisible) "Hide camera" else "Camera") },
+                        leadingIcon = { Icon(Icons.Default.CameraAlt, contentDescription = null) }
+                    )
+                    AssistChip(
+                        onClick = {
+                            tts?.speak(messages.lastOrNull()?.text ?: "Hello", TextToSpeech.QUEUE_FLUSH, null, "panda_reply")
+                        },
+                        label = { Text("Speak reply") }
+                    )
+                }
+                if (cameraVisible && cameraGranted) {
+                    CameraPreview(Modifier.fillMaxWidth().height(220.dp), lifecycleOwner)
+                }
+                Text(
+                    "YOUR ASSISTANT",
+                    color = PandaAccent,
+                    style = MaterialTheme.typography.labelMedium,
+                    modifier = Modifier.padding(vertical = 12.dp)
+                )
+                LazyColumn(
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    contentPadding = PaddingValues(bottom = 16.dp)
+                ) {
+                    items(messages) { message ->
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = if (message.fromUser) Arrangement.End else Arrangement.Start
+                        ) {
+                            Surface(
+                                color = if (message.fromUser) Color(0xFF332653) else PandaPanel,
+                                shape = RoundedCornerShape(18.dp),
+                                modifier = Modifier.widthIn(max = 300.dp)
+                            ) {
+                                Text(message.text, Modifier.padding(14.dp), color = Color.White)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CameraPreview(modifier: Modifier, lifecycleOwner: LifecycleOwner) {
+    val context = LocalContext.current
+    AndroidView(
+        modifier = modifier,
+        factory = { ctx ->
+            PreviewView(ctx).also { view ->
+                val providerFuture = ProcessCameraProvider.getInstance(ctx)
+                providerFuture.addListener({
+                    try {
+                        val provider = providerFuture.get()
+                        val preview = Preview.Builder().build().also {
+                            it.surfaceProvider = view.surfaceProvider
+                        }
+                        provider.unbindAll()
+                        provider.bindToLifecycle(
+                            lifecycleOwner,
+                            CameraSelector.DEFAULT_BACK_CAMERA,
+                            preview
+                        )
+                    } catch (_: Exception) {
+                        // Camera may be unavailable on an emulator or unsupported device.
+                    }
+                }, ContextCompat.getMainExecutor(ctx))
+            }
+        }
+    )
+}
