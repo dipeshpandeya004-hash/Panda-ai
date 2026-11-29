@@ -9,6 +9,7 @@ Panda AI is designed to have no required paid subscription or paid API key. Upda
 - Dark chat interface
 - Text-to-speech playback with selectable English, Nepali, and Hindi voice languages (device voice data support varies)
 - Stop-voice control for speech playback
+- Per-assistant-message read-aloud buttons
 - Android speech recognition with captured text inserted into the message composer, using the selected voice language
 - Runtime camera and microphone permission requests
 - CameraX preview shown only after camera permission is granted
