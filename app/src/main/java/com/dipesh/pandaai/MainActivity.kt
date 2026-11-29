@@ -21,6 +21,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -88,7 +89,7 @@ private fun PandaAiApp() {
                     clear()
                 }
             }
-            if (isEmpty()) add(ChatMessage("Hello! I'm Panda AI. Your assistant interface is ready. Connect an AI service to enable intelligent replies.", false))
+            if (isEmpty()) add(ChatMessage("Hello! I'm Panda AI. Offline assistant mode is ready. Try a quick command below.", false))
         }
     }
 
@@ -223,6 +224,21 @@ private fun PandaAiApp() {
                     )
                 }
                 Text(voiceStatus, color = PandaAccent, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = 4.dp))
+                Text(
+                    "OFFLINE MODE • CHAT STAYS ON THIS DEVICE",
+                    color = Color(0xFF8BD5A8),
+                    style = MaterialTheme.typography.labelSmall,
+                    modifier = Modifier.padding(top = 6.dp, bottom = 2.dp)
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    AssistChip(onClick = { draft = "Hello Panda" }, label = { Text("Say hello") })
+                    AssistChip(onClick = { draft = "What time is it?" }, label = { Text("Time") })
+                    AssistChip(onClick = { draft = "What can you do?" }, label = { Text("Help") })
+                    AssistChip(onClick = { draft = "How do I use the camera?" }, label = { Text("Camera help") })
+                }
                 AssistantCore(
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp)
                 )
