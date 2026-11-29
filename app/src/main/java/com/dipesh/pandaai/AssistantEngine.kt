@@ -53,5 +53,11 @@ object AssistantEngine {
     }
 
     private fun containsAny(text: String, vararg terms: String): Boolean =
-        terms.any { text.contains(it) }
+        terms.any { term ->
+            if (term.length <= 4 && term.all { it.code < 128 }) {
+                Regex("""\\b${Regex.escape(term)}\\b""").containsMatchIn(text)
+            } else {
+                text.contains(term)
+            }
+        }
 }
