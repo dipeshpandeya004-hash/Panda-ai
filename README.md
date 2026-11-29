@@ -6,7 +6,8 @@ Panda AI is an Android personal-assistant starter built with Kotlin and Jetpack 
 Panda AI is designed to have no required paid subscription or paid API key. Updates will be published free through GitHub Releases. Third-party free AI services can have usage limits and are not guaranteed to remain free; see [FREE_POLICY.md](FREE_POLICY.md).
 
 ## First milestone
-- Dark chat interface
+- Premium holographic home screen with animated neon-blue and purple assistant core, orbital rings, and a deep-space background
+- Chat-first layout with secondary phone and app tools tucked behind a Tools control
 - Text-to-speech playback with selectable English, Nepali, and Hindi voice languages (device voice data support varies)
 - Stop-voice control for speech playback
 - Per-assistant-message read-aloud buttons
@@ -14,7 +15,7 @@ Panda AI is designed to have no required paid subscription or paid API key. Upda
 - Runtime camera and microphone permission requests
 - CameraX preview shown only after camera permission is granted
 - Chat history saved locally on the device, with a clear-chat action
-- Animated assistant-core visual with an explicit AI-connection status
+- Animated holographic assistant core with pulsing glow, rotating orbital arcs, and an explicit AI-connection status
 - Basic offline assistant replies for greetings, date/time, and app help (no API key or network required)
 - Quick chat prompts and a visible offline/privacy status label
 - User-controlled chat export to a plain-text file using Android's document picker
